@@ -10,25 +10,29 @@ export default function ProductDetail() {
   const dispatch = useDispatch();
 
   useEffect(() => {
-    const fetchProduct = async () => {
+    let cancelled = false;
+
+    async function fetchProduct() {
       try {
         const res = await fetch(`https://dummyjson.com/products/${id}`);
         if (!res.ok) throw new Error("Failed to fetch product");
         const data = await res.json();
-        setProduct(data);
+        if (!cancelled) setProduct(data);
       } catch (err) {
-        setError(err.message);
+        if (!cancelled) setError(err.message || "Unknown error");
       }
-    };
+    }
+
     fetchProduct();
+    return () => {
+      cancelled = true;
+    };
   }, [id]);
 
   if (error) {
     return (
-      <div className="flex flex-col items-center justify-center h-[70vh] text-center">
-        <h2 className="text-2xl font-semibold mb-4 text-red-600">
-          {error}
-        </h2>
+      <div className="flex justify-center items-center h-[60vh] text-center">
+        <h2 className="text-2xl font-semibold text-red-600">{error}</h2>
       </div>
     );
   }
@@ -48,9 +52,18 @@ export default function ProductDetail() {
       <div>
         <h2 className="text-3xl font-bold mb-4">{product.title}</h2>
         <p className="text-gray-700 mb-4">{product.description}</p>
-        <p className="text-xl font-semibold mb-6">${product.price}</p>
+        <p className="text-xl font-semibold mb-6">₹{product.price}</p>
         <button
-          onClick={() => dispatch(addToCart(product))}
+          onClick={() =>
+            dispatch(
+              addToCart({
+                id: product.id,
+                title: product.title,
+                price: product.price,
+                thumbnail: product.thumbnail,
+              })
+            )
+          }
           className="px-6 py-2 rounded-2xl bg-blue-600 text-white hover:bg-blue-700 transition"
         >
           Add to Cart
